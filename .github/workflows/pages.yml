@@ -1,0 +1,107 @@
+name: 教招手记 · 检索与发布
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '15 4 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: teacher-radar-production
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      pages: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: 安装依赖并验证采集规则
+        run: |
+          npm ci --no-audit --no-fund
+          python -m pip install --only-binary=:all: -r requirements.txt
+          python -m unittest discover -s test
+      - name: 检索五城公告及附件
+        if: github.event_name != 'push'
+        id: scan
+        run: python -u scripts/collect.py
+      - name: 校验数据、检查隐私并构建
+        run: npm run check
+      - name: 保存公告历史和本次更新时间
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- data/notices.json data/status.json
+          if ! git diff --cached --quiet; then
+            git commit -m "更新五城语文教招公告与采集状态（$(TZ=Asia/Shanghai date +%F)）"
+            git push origin HEAD:main
+          fi
+      - name: 提醒关注新的 2028 届线索
+        if: steps.scan.outputs.possible != '' && steps.scan.outputs.possible != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo '以下仅为官方公告初筛，届别、专业、教资及报名时间均待核实。' > body.txt
+          sed 's/^/    /' alerts.txt >> body.txt
+          gh issue create --title "语文教师招聘有新的 2028 届待核实线索 · $(TZ=Asia/Shanghai date +%F)" --body-file body.txt
+      - name: 标记部分未读的来源
+        if: steps.scan.outputs.degraded == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "::warning::部分栏目或附件未完整读取，已保留历史数据。"
+          title='部分招聘来源未能完整读取'
+          count=$(gh issue list --state open --search "in:title $title" --json title --jq 'length')
+          if [ "$count" = 0 ]; then
+            gh issue create --title "$title" --body "部分来源可能有访问限制。详情见仓库 data/status.json 和 Actions 运行摘要。https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: publish
+  failure:
+    if: always() && (needs.build.result == 'failure' || needs.deploy.result == 'failure')
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: 记录失败并提醒仓库所有者
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title='教招手记自动更新或部署失败'
+          url="https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          id=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title $title" --json number --jq '.[0].number // empty')
+          if [ -n "$id" ]; then
+            gh issue comment "$id" -R "$GITHUB_REPOSITORY" --body "本次运行失败，详见 $url"
+          else
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "请检查采集、校验、推送或 Pages 发布。详见 $url"
+          fi
