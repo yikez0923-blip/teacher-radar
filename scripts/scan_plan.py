@@ -3,6 +3,7 @@ import json
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from scripts.pages_health import matches
 
 BEIJING = timezone(timedelta(hours=8))
 PRIMARY = '15 4 * * *'
@@ -28,10 +29,18 @@ def plan(event, cron, last_success, now):
     return 'scheduled' if cron == PRIMARY else 'scheduled-recovery'
 
 
+def decide(event, cron, status, now):
+    mode = plan(event, cron, status.get('lastSuccess'), now)
+    if mode == 'skip' and not matches(status=status):
+        print('仓库已有采集记录，但正式站未能核对，重新发布已验证数据')
+        return 'publish'
+    return mode
+
+
 if __name__ == '__main__':
     status = json.loads(Path('data/status.json').read_text(encoding='utf-8'))
-    mode = plan(os.environ['GITHUB_EVENT_NAME'], os.getenv('TRIGGER_CRON', ''),
-                status.get('lastSuccess'), datetime.now(BEIJING))
+    mode = decide(os.environ['GITHUB_EVENT_NAME'], os.getenv('TRIGGER_CRON', ''),
+                  status, datetime.now(BEIJING))
     with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
         print('mode=' + mode, file=out)
     print('采集判定', mode, '上次成功时间', status.get('lastSuccess'))

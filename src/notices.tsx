@@ -32,7 +32,7 @@ export function NoticeList(){
  <span><UpdateLine/> · 已读 {status.read}/{status.total}</span></button>
  {open&&<Dialog close={()=>show(false)} title="官方公告追踪"><div className="feed">
  <p><UpdateLine/>。读到 {status.read}/{status.total} 个入口，{status.partial} 条详情或附件未完整读取。</p>
- <p>每天 12:15 计划采集，若漏跑，13:45 和 19:57 再检查。时间以采集实际完成为准。</p>
+ <p>每天 12:15 计划采集，12:35、13:45 和 19:57 复查。GitHub 可能延迟执行，上方显示实际采集时间。</p>
  <a href={runLink} target="_blank" rel="noreferrer">{modes[run.trigger||'']||'公告采集'} · 查看 GitHub 运行记录</a>
  {status.failed.length>0&&<details><summary>查看本次未读的入口</summary>{status.failed.join('、')}</details>}
  <p>下列公告及岗位表摘录由程序初筛，均待核实。可能包括已截止的往届批次，也可能尚未确认语文学科。报名时间、专业和届别以原文为准。核实后的岗位见看板。</p>

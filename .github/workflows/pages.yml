@@ -4,7 +4,8 @@ on:
     branches: [main]
   schedule:
     - cron: '15 4 * * *'
-    # 北京时间 13:45 和 19:57 复核。当天午间已成功则跳过。
+    # 北京时间 12:35、13:45、19:57 复核，线上已更新才跳过。
+    - cron: '35 4 * * *'
     - cron: '45 5 * * *'
     - cron: '57 11 * * *'
   workflow_dispatch:
@@ -31,12 +32,14 @@ jobs:
         id: check
         env:
           TRIGGER_CRON: ${{ github.event.schedule }}
-        run: python3 scripts/scan_plan.py
+        run: python3 -m scripts.scan_plan
   build:
     needs: plan
     if: needs.plan.outputs.mode != 'skip'
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    outputs:
+      version: ${{ steps.bundle.outputs.version }}
     permissions:
       contents: write
       pages: read
@@ -65,7 +68,10 @@ jobs:
           SCAN_MODE: ${{ needs.plan.outputs.mode }}
         run: python -u scripts/collect.py
       - name: 校验数据、检查隐私并构建
-        run: npm run check
+        id: bundle
+        run: |
+          npm run check
+          node -e "console.log('version=' + require('./dist/version.json').version)" >> "$GITHUB_OUTPUT"
       - name: 保存公告历史和本次更新时间
         if: steps.scan.outcome == 'success'
         run: |
@@ -112,9 +118,23 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
         id: publish
+  verify:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: 核对正式站版本、首页及静态资源
+        env:
+          EXPECTED_VERSION: ${{ needs.build.outputs.version }}
+        run: python3 -m scripts.pages_health "$EXPECTED_VERSION"
   failure:
-    if: always() && (needs.plan.result == 'failure' || needs.build.result == 'failure' || needs.deploy.result == 'failure')
-    needs: [plan, build, deploy]
+    if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
+    needs: [plan, build, deploy, verify]
     runs-on: ubuntu-latest
     permissions:
       issues: write
