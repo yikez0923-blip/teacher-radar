@@ -1,3 +1,4 @@
+import {jobTimes} from './history'
 import type {Review} from './matching'
 export const cycleLabel=(n:number)=>n?n+' 届':'不限届别'
 export const cities = ['郑州','南京','无锡','天津','苏州'] as const
@@ -40,6 +41,7 @@ export function sortJobs(a:Job,b:Job,sort:string,now:number) {
  const rank=(x:Job)=>stages.indexOf(x.stage)
  const date=(x:Job)=>x.end||'9999'
  const active=(x:Job)=>statuses.indexOf(status(x,now))
+ if(sort==='最近收录')return (jobTimes.get(b.id)?.added||'').localeCompare(jobTimes.get(a.id)?.added||'')||rank(a)-rank(b)||publish
  if(sort==='最新发布')return publish||rank(a)-rank(b)
  if(sort==='截止时间')return active(a)-active(b)||(active(a)===2?-1:1)*date(a).localeCompare(date(b))||publish
  if(sort==='招聘人数')return (b.count||0)-(a.count||0)||publish
@@ -47,8 +49,8 @@ export function sortJobs(a:Job,b:Job,sort:string,now:number) {
 }
 export function exportCSV(items:Job[],marks:string[],now:number){
  const year=items[0]?.review?.year||2028
- const rows:(string|number|null)[][]=[['分类','城市','辖区','招聘单位','岗位','语文计划人数','编制性质','招聘周期',year+'届资格初判','初判依据','报名状态','发布日期','开始时间（北京时间）','截止时间（北京时间）','报名方式','专业','学历学位','教资','其他资格','笔面形式','公告名称','来源链接','附件及补充链接','核实提示','收藏','信息来源','数据整理日期']]
- for(const x of items) rows.push([watch(x)?year+' 届可关注':'历史参考',x.city,x.area,x.school,x.stage+'语文',x.count??'待核实',x.kind,cycleLabel(x.cycle),fit(x),fitReason(x),status(x,now),x.published,x.start,x.end,x.signup,x.major,x.degree,x.cert,x.other,x.exam,x.title,x.source,x.files.map(([name,url])=>name+' '+url).join('\n'),x.note,marks.includes(x.id)?'是':'否',x.personal?'个人录入，未核实':x.relay?'高校校招，待核实':'官方公告',x.checked||(x.personal?'':'2026-12-28')])
+ const rows:(string|number|null)[][]=[['分类','城市','辖区','招聘单位','岗位','语文计划人数','编制性质','招聘周期',year+'届资格初判','初判依据','报名状态','发布日期','开始时间（北京时间）','截止时间（北京时间）','报名方式','专业','学历学位','教资','其他资格','笔面形式','公告名称','来源链接','附件及补充链接','核实提示','收藏','信息来源','数据整理日期','本站收录（北京时间）','最近修订（北京时间）']]
+ for(const x of items) rows.push([watch(x)?year+' 届可关注':'历史参考',x.city,x.area,x.school,x.stage+'语文',x.count??'待核实',x.kind,cycleLabel(x.cycle),fit(x),fitReason(x),status(x,now),x.published,x.start,x.end,x.signup,x.major,x.degree,x.cert,x.other,x.exam,x.title,x.source,x.files.map(([name,url])=>name+' '+url).join('\n'),x.note,marks.includes(x.id)?'是':'否',x.personal?'个人录入，未核实':x.relay?'高校校招，待核实':'官方公告',x.checked||(x.personal?'':'2026-12-28'),jobTimes.get(x.id)?.added||'',jobTimes.get(x.id)?.revised||''])
  const data=rows.map(row=>row.map(x=>'"'+String(x??'待核实').replace(/^[\s]*[=+@\-\t\r]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n')
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob(['\uFEFF',data],{type:'text/csv;charset=utf-8'}))

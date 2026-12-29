@@ -48,6 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -67,12 +68,7 @@ jobs:
         env:
           SCAN_MODE: ${{ needs.plan.outputs.mode }}
         run: python -u scripts/collect.py
-      - name: 校验数据、检查隐私并构建
-        id: bundle
-        run: |
-          npm run check
-          node -e "console.log('version=' + require('./dist/version.json').version)" >> "$GITHUB_OUTPUT"
-      - name: 保存公告历史和本次更新时间
+      - name: 在运行器本地记录采集批次，校验后再推送
         if: steps.scan.outcome == 'success'
         run: |
           git config user.name "github-actions[bot]"
@@ -80,8 +76,15 @@ jobs:
           git add -- data/notices.json data/status.json
           if ! git diff --cached --quiet; then
             git commit -m "更新五城语文教招公告与采集状态（$(TZ=Asia/Shanghai date +%F)）"
-            git push origin HEAD:main
           fi
+      - name: 校验数据、检查隐私并构建
+        id: bundle
+        run: |
+          npm run check
+          node -e "console.log('version=' + require('./dist/version.json').version)" >> "$GITHUB_OUTPUT"
+      - name: 推送通过校验的公告和采集状态
+        if: steps.scan.outcome == 'success'
+        run: git push origin HEAD:main
       - name: 提醒关注新的 2028 届线索
         if: steps.scan.outputs.possible != '' && steps.scan.outputs.possible != '0'
         env:

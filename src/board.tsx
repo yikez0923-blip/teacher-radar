@@ -1,3 +1,5 @@
+import {UpdateCenter,RecordTime} from './updates'
+import {jobTimes} from './history'
 import {ProfileEditor,useProfile} from './profile'
 import {review,assessments} from './matching'
 import {Backup,offlineFetch} from './storage'
@@ -38,7 +40,7 @@ function JobRow({x,now,saved,mark,open}:{x:Job,now:number,saved:boolean,mark:()=
    <div className="position"><span className={'tag t'+stages.indexOf(x.stage)}>{x.stage}语文</span><span className="num">{x.count===null?'人数待核':<><b>{x.count}</b> 人</>}</span></div>
    <div className={'nature '+(x.kind==='事业编制'?'staff':'')}>{x.kind==='事业编制'&&<ShieldCheck size={16}/>}{x.kind}</div>
    <div className="degree">{degreeShort(x)}<small className={x.review?(fit(x)==='不符合'?'reviewNo':fit(x)==='需要核实'?'reviewCheck':'reviewPass'):needsCheck?'caution':''}>{x.review?fit(x)+(x.personal?' · 自录':''):x.personal?'个人录入 · 未核实':x.relay?'校招线索待核实':doctor(x)?'硕士不符合':needsCheck?'部分信息待核实':watch(x)?fit(x):majorOK(x)?'专业列入目录':'专业需核实'}</small></div>
-   <div className="dates"><span>{short(x.start)} <span className="to">至</span> {x.end&&x.start&&x.end.slice(0,4)!==x.start.slice(0,4)?cnDate(x.end):short(x.end)}</span><small>{x.published?timestamp(x.published)+' 发布':'发布日期待核实'}</small></div>
+   <div className="dates"><span>{short(x.start)} <span className="to">至</span> {x.end&&x.start&&x.end.slice(0,4)!==x.start.slice(0,4)?cnDate(x.end):short(x.end)}</span><small>{x.published?timestamp(x.published)+' 发布':'发布日期待核实'}</small>{!x.personal&&<RecordTime stamp={jobTimes.get(x.id)} now={now}/>}</div>
    <div className="stat"><Badge job={x} now={now}/></div>
    <div className="ops"><BookButton label={x.school} active={saved} toggle={mark}/><button className="view" onClick={e=>{e.stopPropagation();open()}}>详情</button></div>
  </article>
@@ -136,7 +138,7 @@ export default function Board({initialTime}:{initialTime:number}){
       <button className="primary">搜索</button>
     </form>
  </section>
- {!saved&&<NoticeList/>}
+ {!saved&&<div className="newsbar"><NoticeList/><UpdateCenter jobs={jobs} openJob={open}/></div>}
  <section className="filters panel" aria-label="岗位筛选">
    <div className="cityList">{allCities.map((c,i)=>{const city=i?c:'';return <button key={c} aria-pressed={city===f.city} onClick={()=>filter('city',city)}><CityArt city={c}/><span>{c}</span></button>})}</div>
    <div className="choices">
@@ -156,7 +158,7 @@ export default function Board({initialTime}:{initialTime:number}){
     <button className="iconBtn help" title="分类和资格说明" aria-label="分类和资格说明" onClick={()=>showHelp(true)}><Info size={16}/></button>
    </div>
    <div className="tools"><span className="total">共 <b>{results.length}</b> 个岗位<i/>计划招 <b>{slots}</b> 人{results.some(x=>x.count==null)&&'（已知）'}</span>
-    <label className="ordering"><ArrowDownWideNarrow size={17}/><select value={sort} aria-label="岗位排序" onChange={e=>{setSort(e.target.value);setOffset(0)}}>{['高中优先','最新发布','截止时间','招聘人数'].map(x=><option key={x}>{x}</option>)}</select><ChevronDown size={14}/></label>
+    <label className="ordering"><ArrowDownWideNarrow size={17}/><select value={sort} aria-label="岗位排序" onChange={e=>{setSort(e.target.value);setOffset(0)}}>{['高中优先','最近收录','最新发布','截止时间','招聘人数'].map(x=><option key={x}>{x}</option>)}</select><ChevronDown size={14}/></label>
     <button className="export" disabled={!results.length} onClick={()=>{exportCSV(results,stars,now);toast('已导出 '+results.length+' 条岗位记录')}}><Download size={16}/>导出<span>结果</span></button>
     </div>
    </div>

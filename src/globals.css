@@ -378,3 +378,70 @@ h3{color:var(--dark);font-size:1.075rem;line-height:1.55}
  .profileForm .modalFt{gap:6px;padding:12px 14px}
 }
 @media(max-width:370px){.profileChip svg,.profile>svg{display:none}.profile .profileChip{font-size:.78rem}}
+
+/* 更新公告与收录时间 */
+.newsbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:-4px 0 12px}
+.refreshUpdate{width:100%;padding:8px;background:#e1f7ed;color:#086648;font-size:14px;border-radius:8px}
+.newsbar .noticeButton{margin:0;flex:1;min-width:0;row-gap:5px}
+.releaseButton{color:#194fa9;background:#fff;border:1px solid #d9e4f8;padding:7px 11px;font-size:.855rem;font-weight:600;border-radius:9px}
+.releaseButton:hover{background:var(--pale)}
+.recordTime time{display:block;font-size:.77rem;line-height:1.65;color:#62738f;white-space:normal}
+.recordTime em{margin-right:2px}
+@media(min-width:901px) and (max-width:1060px){
+ .recordTime time{font-size:.72rem;letter-spacing:-.02em}
+ .recordTime :is(.fresh,.revision) em{padding:2px 3px}
+}
+.recordTime .fresh{color:#087154}
+.recordTime .revision{color:#97550c}
+.recordTime :is(.fresh,.revision) em,.entries em,.releaseLog summary em{font-weight:600;border-radius:5px;padding:2px 5px;font-size:.73rem;white-space:nowrap}
+.recordTime .fresh em,.entries em{background:#e1f7ed;color:#086648}
+.recordTime .revision em,.entries .edited{background:#fff0d6;color:#884806}
+.feed .recordTime{display:block;margin:3px 0 9px}
+.releaseLog{padding:20px 24px;line-height:1.6;overflow-wrap:anywhere}
+.releaseIntro{background:linear-gradient(110deg,#eef5ff,#f1f8ff);border:1px solid #dae8ff;border-radius:14px;padding:16px 18px 12px}
+.releaseIntro>div:first-child{display:flex;gap:6px;align-items:center;font-size:14px;color:#2357b4;font-weight:600;flex-wrap:wrap}
+.releaseIntro time{margin-left:auto;font-weight:400;font-size:13px;color:#516889}
+.releaseIntro strong{display:block;margin-top:8px;font-size:18px;color:#14376b}
+.entries{font-size:14px}
+.entries ul{margin:8px 0 2px;padding-left:18px}
+.entries li{margin-top:6px}
+.entries li::marker{color:#5786de}
+.releaseLog h3{font-size:15px;margin:19px 0 6px}
+.releaseLog details{border-top:1px solid var(--border)}
+.releaseLog summary{display:flex;align-items:center;justify-content:space-between;padding:12px 1px;list-style:none;cursor:pointer;color:#62738f;font-size:13px}
+.releaseLog summary::-webkit-details-marker{display:none}
+.releaseLog summary em{color:#1953ba;background:#edf4ff;margin-left:8px}
+.releaseLog summary b{display:block;font-size:15px;color:var(--dark);font-weight:600}
+.releaseLog details[open] summary svg{transform:rotate(180deg)}
+.entries>a,.entries>button{display:flex;gap:10px;white-space:normal;text-align:left;justify-content:start;align-items:flex-start;color:#233b5b;line-height:1.5;width:100%;padding:11px 0;border-top:1px dashed #dce5f1}
+.entries span{flex:1;min-width:0}
+.entries small{display:block;color:#63728a;font-size:12px;line-height:1.65;margin-top:4px}
+.entries svg{color:#617ca4;margin-top:2px}
+.entries>a:hover,.entries>button:hover,.releaseLog summary:hover b{color:#1559c2;text-decoration:none}
+.releaseLog p,.releaseFt span{font-size:13px;color:#62738f}
+.releaseLog p{margin-top:12px}
+.releaseFt .primary{height:38px;font-size:14px}
+.moreUpdates{color:var(--blue);width:100%;font-size:14px;padding:10px 0}
+@media(min-width:721px) and (max-width:900px){
+ .dates{display:grid;grid-template-columns:auto max-content 1fr;row-gap:3px}
+ .dates small.recordTime{grid-column:2/-1}
+}
+@media(max-width:720px){
+ .newsbar{position:relative;gap:6px;margin:0 0 12px}
+ .newsbar .noticeButton{flex-basis:100%}
+ .newsbar .noticeButton{display:block;padding:0 2px}
+ .noticeButton b{padding-right:104px;min-height:34px}
+ .releaseButton{position:absolute;right:0;top:0;padding:7px 8px;gap:4px;font-size:13px}
+ .dates small.recordTime{order:3;width:100%;padding-top:0;margin-top:-6px;min-height:0;border:0;display:flex;flex-wrap:wrap;column-gap:10px;row-gap:3px}
+ .releaseLog{padding:14px 16px}
+ .releaseIntro{padding:12px}
+ .releaseIntro strong{font-size:16px}
+ .releaseIntro time,.releaseFt span{font-size:12px}
+ .entries>a,.entries>button{gap:7px}
+ .entries em{font-size:11px;padding:3px 4px}
+}
+@media(max-width:375px){
+ .releaseIntro time{margin:0;width:100%}
+ .releaseFt .primary{padding:0 12px}
+ .noticeButton b{font-size:13px}
+}

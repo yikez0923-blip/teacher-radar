@@ -1,3 +1,4 @@
+import {jobTimes} from './history'
 import {MatchDetails} from './profile'
 import {cycleLabel} from './catalog'
 'use client'
@@ -16,6 +17,7 @@ const Link=({href,children}:{href:string,children:ReactNode})=><a href={href} ta
 function Field({name,value}:{name:string,value?:ReactNode}){return <div className="field"><dt>{name}</dt><dd>{value||'待核实'}</dd></div>}
 export function Details({x,now,saved,busy,mark,close,edit,remove}:{x:Job,now:number,saved:boolean,busy:boolean,mark:()=>void,close:()=>void,edit:()=>void,remove:()=>void}){
  const [deleting,confirm]=useState(false)
+ const stamp=!x.personal?jobTimes.get(x.id):undefined
  return <Dialog title="岗位详情" close={close}><div className="scroll">
  <div className="detailTit"><CityArt city={x.city}/><div><h2>{x.school}</h2><div className="address"><MapPin size={15}/>{x.city} · {x.area||'区域待核实'}<span className="sep"/>{cycleLabel(x.cycle)} · {watch(x)?(x.review?.year||2028)+' 届可关注':'历史参考'}</div></div></div>
  <div className="lineTags"><span className="tag">{x.stage}语文</span><b>{x.cancelled?'计划取消':'招聘 '+fmtCount(x)}</b><span>{x.kind}</span><Badge job={x} now={now}/></div>
@@ -25,7 +27,10 @@ export function Details({x,now,saved,busy,mark,close,edit,remove}:{x:Job,now:num
  <h3>公告与附件</h3><div className="links">{x.source?<Link href={x.source}><FileText size={17}/>{x.title||(x.personal?'录入的公告链接':'原始公告')}</Link>:<span>原文链接待补充</span>}{x.files.map(([name,url],i)=><Link href={url} key={i}><Paperclip size={16}/>{name}</Link>)}
   {/^tj27-[12]-/.test(x.id)&&!x.personal&&<details className="mirror"><summary>下载本站整理的天津语文岗位摘录</summary><a href={'./tj27-'+x.id.charAt(5)+'.csv'} download>第{x.id.charAt(5)}批语文岗位（CSV）</a><small>仅收录语文岗位。完整岗位表及应聘指南见上方官方链接。</small></details>}
  {!x.files.length&&<small>未收录独立附件，请查看原文。</small>}</div>
- <h3>报名安排</h3><dl><Field name="发布日期" value={cnDate(x.published)}/><Field name="开始报名" value={cnDate(x.start)}/><Field name="报名截止" value={cnDate(x.end)}/><Field name="报名说明" value={x.signup}/></dl>
+ <h3>报名安排</h3><dl><Field name="发布日期" value={cnDate(x.published)}/>
+ {stamp&&<Field name={stamp.initial?'首次导入':'本站收录'} value={stamp.added}/>}
+ {stamp?.revised&&<Field name="最近修订" value={stamp.revised+' · '+stamp.fields?.join('、')}/>}
+ <Field name="开始报名" value={cnDate(x.start)}/><Field name="报名截止" value={cnDate(x.end)}/><Field name="报名说明" value={x.signup}/></dl>
  <h3>资格与考试</h3><dl><Field name="专业要求" value={x.major}/><Field name="学历学位" value={x.degree}/><Field name="教师资格" value={x.cert}/><Field name="其他条件" value={x.other}/><Field name="笔试面试" value={x.exam}/></dl>
  <p className="footnote">时间均为北京时间。{x.personal?'个人录入时间':'资料整理时间'} {cnDate(x.checked||(x.personal?null:'2026-12-28'))}。岗位人数为计划数，以最新官方公告为准。</p></div>
  <div className="modalFt">{deleting?<><span>删除这条个人岗位？</span><button className="secondary" onClick={()=>confirm(false)}>取消</button><button className="primary danger" onClick={remove} disabled={busy}>确认删除</button></>:<>

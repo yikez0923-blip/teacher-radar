@@ -1,3 +1,5 @@
+import {RecordTime} from './updates'
+import {noticeTimes} from './history'
 import {useState} from 'react'
 import {Bell,ChevronRight} from 'lucide-react'
 import {cities,stages} from './catalog'
@@ -43,6 +45,7 @@ export function NoticeList(){
  {filtered.map(n=><section key={n.url}><small>{n.city} · {n.published||'发布日期待核实'} · {n.kind} · {n.cycles.join(' / ')||'届别待核实'}{n.partial?' · 详情不完整':''}</small>
  <h3><a href={n.url} target="_blank" rel="noreferrer">{n.title} ↗</a></h3>
  <p>{n.possible?'2028 届可能相关，需核对毕业与取证期限。':''}{n.evidence.length?'发现语文相关内容':'是否含语文岗位待核实'} · {n.times[0]||'报名时间待核实'}</p>
+ <RecordTime stamp={noticeTimes.get(n.url)} now={Date.now()}/>
  <details><summary>查看报考条件、岗位摘录和附件</summary>
  {[...n.times.slice(1),...n.conditions,...n.evidence].map((s,i)=><p key={i}>{s}</p>)}
  {!n.conditions.length&&<p>报考条件待核实，请查阅原公告。</p>}
