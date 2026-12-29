@@ -4,6 +4,9 @@ on:
     branches: [main]
   schedule:
     - cron: '15 4 * * *'
+    # 北京时间 13:45 和 19:57 复核。当天午间已成功则跳过。
+    - cron: '45 5 * * *'
+    - cron: '57 11 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -11,8 +14,27 @@ concurrency:
   cancel-in-progress: false
 permissions: {}
 jobs:
-  build:
+  plan:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.check.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: 确认今天是否还需检索
+        id: check
+        env:
+          TRIGGER_CRON: ${{ github.event.schedule }}
+        run: python3 scripts/scan_plan.py
+  build:
+    needs: plan
+    if: needs.plan.outputs.mode != 'skip'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -21,6 +43,8 @@ jobs:
       issues: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -35,13 +59,15 @@ jobs:
           python -m pip install --only-binary=:all: -r requirements.txt
           python -m unittest discover -s test
       - name: 检索五城公告及附件
-        if: github.event_name != 'push'
+        if: needs.plan.outputs.mode != 'publish'
         id: scan
+        env:
+          SCAN_MODE: ${{ needs.plan.outputs.mode }}
         run: python -u scripts/collect.py
       - name: 校验数据、检查隐私并构建
         run: npm run check
       - name: 保存公告历史和本次更新时间
-        if: github.event_name != 'push'
+        if: steps.scan.outcome == 'success'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -87,8 +113,8 @@ jobs:
       - uses: actions/deploy-pages@v4
         id: publish
   failure:
-    if: always() && (needs.build.result == 'failure' || needs.deploy.result == 'failure')
-    needs: [build, deploy]
+    if: always() && (needs.plan.result == 'failure' || needs.build.result == 'failure' || needs.deploy.result == 'failure')
+    needs: [plan, build, deploy]
     runs-on: ubuntu-latest
     permissions:
       issues: write

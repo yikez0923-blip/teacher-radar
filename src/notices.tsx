@@ -7,8 +7,19 @@ import status from '../data/status.json'
 
 type Notice={url:string;city:string;area:string;title:string;published:string|null;kind:string;possible:boolean;partial:boolean;times:string[];conditions:string[];evidence:string[];cycles:string[];stages:string[];files:string[][]}
 const notices=feed as Notice[]
+const run=status as typeof status & {trigger?:string;runId?:string}
+const modes:Record<string,string>={'scheduled':'定时采集','scheduled-recovery':'定时补检','push-recovery':'发布时补检','manual':'手动采集'}
+const history='https://github.com/yikez0923-blip/teacher-radar/actions'
+const runLink=run.runId&&/^\d+$/.test(run.runId)?history+'/runs/'+run.runId:history
+function overdue(){
+ const due=new Date(Date.now()+8*3600000)
+ due.setUTCHours(12,15,0,0)
+ const target=due.getTime()-8*3600000
+ const expected=Date.now()<target+3600000?target-86400000:target
+ return !run.lastSuccess||Date.parse(run.lastSuccess)<expected
+}
 export function UpdateLine(){
- return <span>最近成功更新 {status.lastSuccess?.slice(0,16).replace('T',' ')||'暂无记录'} · 北京时间</span>
+ return <span>上次采集 {status.lastSuccess?.slice(0,16).replace('T',' ')||'暂无记录'} · 北京时间{overdue()&&<strong style={{color:'#a14513'}}> · 采集延迟</strong>}</span>
 }
 export function NoticeList(){
  const [open,show]=useState(false),[query,set]=useState(''),[city,select]=useState(''),[cycle,choose]=useState(''),[stage,level]=useState(''),[changes,toggle]=useState(false)
@@ -21,6 +32,8 @@ export function NoticeList(){
  <span><UpdateLine/> · 已读 {status.read}/{status.total}</span></button>
  {open&&<Dialog close={()=>show(false)} title="官方公告追踪"><div className="feed">
  <p><UpdateLine/>。读到 {status.read}/{status.total} 个入口，{status.partial} 条详情或附件未完整读取。</p>
+ <p>每天 12:15 计划采集，若漏跑，13:45 和 19:57 再检查。时间以采集实际完成为准。</p>
+ <a href={runLink} target="_blank" rel="noreferrer">{modes[run.trigger||'']||'公告采集'} · 查看 GitHub 运行记录</a>
  {status.failed.length>0&&<details><summary>查看本次未读的入口</summary>{status.failed.join('、')}</details>}
  <p>下列公告及岗位表摘录由程序初筛，均待核实。可能包括已截止的往届批次，也可能尚未确认语文学科。报名时间、专业和届别以原文为准。核实后的岗位见看板。</p>
  <div className="feedFilter"><input aria-label="检索公告" placeholder="搜索公告、地区或专业" value={query} onChange={e=>set(e.target.value)}/>

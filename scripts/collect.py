@@ -204,11 +204,13 @@ def inspect(item):
                                    and not re.search(CONTACT+'|http',s) and len(s)>6))[:5]
     times=snippets(r'(报名|延期|延长).{0,45}(?:\d月|:\d|：\d|年\d|截止|即日)|\d月\d.{0,45}报名')
     conditions=snippets(r'届毕业生|应届生|普通话|硕士|研究生|教[师育]资格|专业要求|不限届|学科教学|毕业证书')
-    known=next((x for x in read('jobs.json') if x['source']==url),None)
+    reviewed=[x for x in read('jobs.json') if x['source']==url or
+              (x['title']==title and x['published'] and x['published']==stamp and x['city']==city)]
+    known=reviewed[0] if reviewed else None
     if known:
         stamp=known['published'] or stamp
-        if not times and known['start'] and known['end']:
-            times=['本站收录的报名时段 '+known['start']+' 至 '+known['end']]
+        if known['start'] and known['end'] and all((x['start'],x['end'])==(known['start'],known['end']) for x in reviewed):
+            times=['本站核对的报名时段 '+known['start'].replace('T',' ')+' 至 '+known['end'].replace('T',' ')]+times
         files=list({u:(name,u) for name,u in files+known['files'] if valid(u) and not re.search(CONTACT,name)}.values())
         files=[list(p) for p in files]
     proof=title+' '+' '.join(evidence+conditions)
@@ -216,6 +218,12 @@ def inspect(item):
     if re.search(r'不限毕业届别|不限届别|毕业届别不限|不限制毕业届别',proof):
         cycles.append('不限届别')
     stages=[s for s in ['高中','初中','小学'] if s+'语文' in proof or s+'学段语文' in proof or (s=='高中' and '高级中学语文' in proof)]
+    for job in reviewed:
+        label=str(job['cycle'])+' 届' if job['cycle'] else '不限届别'
+        if label not in cycles:
+            cycles.append(label)
+        if job['stage'] not in stages:
+            stages.append(job['stage'])
     match=bool(('语文' in title or evidence) and ('2028 届' in cycles or '不限届别' in cycles or
                (re.search('2028年',proof) and not cycles)) and not re.search('仅限博士|仅招博士|具有博士研究生学历',proof))
     return dict(city=city,area=area,title=title,url=url,published=stamp,kind=category(title),files=files,
@@ -288,6 +296,9 @@ def run():
     now=datetime.now(BEIJING).isoformat(timespec='minutes')
     report=dict(lastSuccess=now,lastAllCities=now if len(cities)==5 else status['lastAllCities'],
                 read=count,total=len(sources),failed=failures,partial=partial)
+    if os.getenv('GITHUB_ACTIONS') == 'true' and os.getenv('GITHUB_RUN_ID','').isdigit():
+        report['runId']=os.environ['GITHUB_RUN_ID']
+        report['trigger']=os.getenv('SCAN_MODE',os.getenv('GITHUB_EVENT_NAME',''))
     write('notices.json',merged)
     write('status.json',report)
     warnings=[n for n in changes if n['possible']]
