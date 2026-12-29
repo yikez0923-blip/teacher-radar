@@ -339,3 +339,42 @@ h3{color:var(--dark);font-size:1.075rem;line-height:1.55}
 .feedFilter{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:14px 0}
 .feedFilter select,.feedFilter>input{padding:6px;border:1px solid var(--border);border-radius:7px;flex:auto;background:white}
 @media(max-width:600px){.noticeButton{font-size:12px;gap:5px}.feed{padding:12px 15px}.feedFilter>input{width:100%}}
+
+.profileChip{display:inline-flex;gap:5px;padding:5px 10px;background:#ffffffb5;border:1px solid #c1d9fa;border-radius:8px;color:#1755b4;font-size:.88rem;font-weight:600}
+.profileChip.active{background:#fff;border-color:#94c2f7}
+.profileChip:hover{background:#edf6ff;border-color:#659ce5}
+.profile .majorSummary{max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.privateInfo{display:flex;gap:10px;background:#eef6ff;border-radius:12px;padding:13px 15px;color:#244f86;font-size:.92rem}
+.privateInfo svg{color:#2364c8;flex:none}
+.privateInfo p,.profileHint{font-size:.86rem;line-height:1.65;color:#536c88}
+.privateInfo p{margin-top:5px}
+.profileHint{margin-top:13px}
+.profileForm .formgrid{gap:17px 14px}
+.profileForm .formgrid select{padding-right:28px}
+.profileActions{margin-top:15px;padding-top:15px;display:flex;flex-wrap:wrap;gap:12px 20px;border-top:1px solid var(--border)}
+.profileActions button{font-size:.87rem;color:#205db8;min-height:32px}
+.profileActions .erase{margin-left:auto;color:#ab4242}
+.reviewBox ul{padding:0;list-style:none;margin:10px 0}
+.reviewBox li{display:grid;grid-template-columns:6.3em auto;gap:6px;padding:5px 0;line-height:1.55;font-size:.87rem;color:#405475}
+.reviewBox .level-no b,.jobLine .reviewNo{color:#975140}
+.reviewBox .level-ok b,.jobLine .reviewPass{color:#11755d}
+.reviewBox .level-check b,.jobLine .reviewCheck{color:#8b5509}
+.reviewBox p,.reviewBox a{font-size:.82rem;line-height:1.6}
+.reviewBox a{display:inline-block;color:#225db8;margin-top:5px}
+@media(max-width:850px){.profile .majorSummary{display:none}.profile i{display:none}}
+@media(max-width:540px){
+ .profileChip{font-size:.81rem;padding:4px 7px;gap:3px}
+ .profile{gap:7px}
+ .profileForm .formgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 10px}
+ .profileForm .formgrid label:nth-child(n+3){grid-column:1/-1}
+ .profileForm .formgrid input,.profileForm .formgrid select{margin-top:4px}
+ .profileForm .scroll h3{margin-top:13px}
+ .privateInfo{padding:10px}
+ .profileForm .profileHint{margin-top:10px}
+ .profileForm .scroll{padding:14px 17px}
+ .profileActions{gap:5px 13px}
+ .profileActions .erase{margin-left:0}
+ .reviewBox li{grid-template-columns:5em auto}
+ .profileForm .modalFt{gap:6px;padding:12px 14px}
+}
+@media(max-width:370px){.profileChip svg,.profile>svg{display:none}.profile .profileChip{font-size:.78rem}}

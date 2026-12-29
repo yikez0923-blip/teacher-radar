@@ -1,3 +1,4 @@
+import {MatchDetails} from './profile'
 import {cycleLabel} from './catalog'
 'use client'
 import {useEffect,useRef,useState,type ReactNode,type FormEvent} from 'react'
@@ -16,10 +17,10 @@ function Field({name,value}:{name:string,value?:ReactNode}){return <div classNam
 export function Details({x,now,saved,busy,mark,close,edit,remove}:{x:Job,now:number,saved:boolean,busy:boolean,mark:()=>void,close:()=>void,edit:()=>void,remove:()=>void}){
  const [deleting,confirm]=useState(false)
  return <Dialog title="岗位详情" close={close}><div className="scroll">
- <div className="detailTit"><CityArt city={x.city}/><div><h2>{x.school}</h2><div className="address"><MapPin size={15}/>{x.city} · {x.area||'区域待核实'}<span className="sep"/>{cycleLabel(x.cycle)} · {watch(x)?'2028 届可关注':'历史参考'}</div></div></div>
+ <div className="detailTit"><CityArt city={x.city}/><div><h2>{x.school}</h2><div className="address"><MapPin size={15}/>{x.city} · {x.area||'区域待核实'}<span className="sep"/>{cycleLabel(x.cycle)} · {watch(x)?(x.review?.year||2028)+' 届可关注':'历史参考'}</div></div></div>
  <div className="lineTags"><span className="tag">{x.stage}语文</span><b>{x.cancelled?'计划取消':'招聘 '+fmtCount(x)}</b><span>{x.kind}</span><Badge job={x} now={now}/></div>
- <div className="callout"><strong>2028 届资格初判 · {fit(x)}</strong><p>{fitReason(x)}</p>
- {x.personal&&<p>个人录入，未经站点核实。</p>}{!majorOK(x)&&!x.note.includes('专业')&&<p>学科教学（语文）专业是否符合要求待核实。</p>}</div>
+ {x.review?<MatchDetails result={x.review}/>:<div className="callout"><strong>2028 届资格初判 · {fit(x)}</strong><p>{fitReason(x)}</p>
+ {x.personal&&<p>个人录入，未经站点核实。</p>}{!majorOK(x)&&!x.note.includes('专业')&&<p>学科教学（语文）专业是否符合要求待核实。</p>}</div>}
  {x.note&&<div className="warning"><TriangleAlert size={17}/>{x.note}</div>}
  <h3>公告与附件</h3><div className="links">{x.source?<Link href={x.source}><FileText size={17}/>{x.title||(x.personal?'录入的公告链接':'原始公告')}</Link>:<span>原文链接待补充</span>}{x.files.map(([name,url],i)=><Link href={url} key={i}><Paperclip size={16}/>{name}</Link>)}
   {/^tj27-[12]-/.test(x.id)&&!x.personal&&<details className="mirror"><summary>下载本站整理的天津语文岗位摘录</summary><a href={'./tj27-'+x.id.charAt(5)+'.csv'} download>第{x.id.charAt(5)}批语文岗位（CSV）</a><small>仅收录语文岗位。完整岗位表及应聘指南见上方官方链接。</small></details>}
@@ -64,10 +65,10 @@ export function Editor({original:o,close,save,busy,problem}:{problem:string,orig
  <div className="modalFt">{(err||problem)&&<span className="caution">{err||problem}</span>}<button className="secondary" type="button" onClick={close}>取消</button><button className="primary" disabled={busy}>{busy?'正在保存':'保存岗位'}</button></div>
  </form></Dialog>
 }
-export function Calendar({jobs,marks,now,open}:{jobs:Job[],marks:string[],now:number,open:(x:Job)=>void}){
+export function Calendar({jobs,marks,now,open,year}:{year:number,jobs:Job[],marks:string[],now:number,open:(x:Job)=>void}){
  const today=day(now),[month,setMonth]=useState(today.slice(0,7)),[active,select]=useState(''),[only,filter]=useState('全部岗位')
  const first=Date.parse(month+'-01T00:00:00Z')
- const positions=jobs.filter(j=>!j.cancelled&&(only==='全部岗位'||(only==='我的收藏'?marks.includes(j.id):only==='2028 届可关注'?watch(j):!watch(j))))
+ const positions=jobs.filter(j=>!j.cancelled&&(only==='全部岗位'||(only==='我的收藏'?marks.includes(j.id):only===year+' 届可关注'?watch(j):!watch(j))))
  const events=positions.flatMap(x=>[{type:'开始',date:x.start||'',x},{type:'截止',date:x.end||'',x}]).filter(a=>a.date.startsWith(month)).sort((a,b)=>a.date.localeCompare(b.date))
  const monthDays=new Date(first); monthDays.setUTCMonth(monthDays.getUTCMonth()+1,0)
  const pad=(new Date(first).getUTCDay()+6)%7
@@ -76,12 +77,12 @@ export function Calendar({jobs,marks,now,open}:{jobs:Job[],marks:string[],now:nu
  return <section className="subpage"><h1>报名日历</h1><p>按北京时间显示报名开始与截止日期。点击日期查看当天涉及的岗位。</p>
  <div className="calendar panel"><div className="calHd"><button aria-label="上个月" className="iconBtn" onClick={()=>shift(-1)}><ChevronLeft/></button>
  <label className="month">{month.slice(0,4)} 年 {Number(month.slice(5))} 月<input aria-label="跳转月份" type="month" value={month} onChange={e=>{if(e.target.value){setMonth(e.target.value);select('')}}}/></label><button aria-label="下个月" className="iconBtn" onClick={()=>shift(1)}><ChevronRight/></button><button className="secondary" onClick={()=>{setMonth(today.slice(0,7));select('')}}>本月</button>
- <select aria-label="日历范围" value={only} onChange={e=>{filter(e.target.value);select('')}}>{['全部岗位','2028 届可关注','历史参考','我的收藏'].map(x=><option key={x} value={x}>{x==='0'?'不限届别':x}</option>)}</select></div>
+ <select aria-label="日历范围" value={only} onChange={e=>{filter(e.target.value);select('')}}>{['全部岗位',year+' 届可关注','历史参考','我的收藏'].map(x=><option key={x} value={x}>{x==='0'?'不限届别':x}</option>)}</select></div>
  <div className="calGrid">{[...'一二三四五六日'].map(x=><b key={x}>{x}</b>)}{Array.from({length:pad},(_,i)=><i key={i}/>)}
  {Array.from({length:monthDays.getUTCDate()},(_,i)=>{const d=day(first+i*86400000),n=events.filter(a=>a.date.startsWith(d)),m=n.filter(a=>a.type==='开始').length;return <button key={d} aria-label={d+'，'+m+' 个开始，'+(n.length-m)+' 个截止'} aria-pressed={active===d} className={today===d?'today':''} onClick={()=>select(active===d?'':d)}><b>{i+1}</b>{m>0&&<small>开始 {m}</small>}{n.length>m&&<small className="ending">截止 {n.length-m}</small>}</button>})}
  </div></div>
  <div className="panel schedules"><h3>{active?cnDate(active):'本月'} · {shown.length} 项报名安排 {active&&<button onClick={()=>select('')}>查看整月</button>}</h3>
- {!shown.length?<p>所选时间内没有已收录的报名节点。</p>:shown.map(a=><button key={a.type+a.x.id} onClick={()=>open(a.x)}><span className={a.type==='截止'?'ending':''}>{cnDate(a.date).slice(5)} {a.type}</span><strong>{a.x.school}</strong><small>{a.x.stage}语文 · {a.x.city} · {watch(a.x)?'2028 届可关注':'历史参考'}</small><Badge job={a.x} now={now}/></button>)}</div>
+ {!shown.length?<p>所选时间内没有已收录的报名节点。</p>:shown.map(a=><button key={a.type+a.x.id} onClick={()=>open(a.x)}><span className={a.type==='截止'?'ending':''}>{cnDate(a.date).slice(5)} {a.type}</span><strong>{a.x.school}</strong><small>{a.x.stage}语文 · {a.x.city} · {watch(a.x)?year+' 届可关注':'历史参考'}</small><Badge job={a.x} now={now}/></button>)}</div>
  </section>
 }
 const departments:Record<string,[string,string][]>={
