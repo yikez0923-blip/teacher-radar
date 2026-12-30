@@ -779,15 +779,30 @@
     "area": "惠济区",
     "title": "2026年郑州市事业单位公开招聘（市级联考）惠济区面试岗位核减及面试公告",
     "url": "https://www.huiji.gov.cn/gsgg/10255924.jhtml",
-    "published": null,
+    "published": "2026-09-17",
     "kind": "取消或核减",
-    "files": [],
-    "times": [],
+    "files": [
+      [
+        "惠济区原招聘公告",
+        "https://www.huiji.gov.cn/gsgg/10094437.jhtml"
+      ],
+      [
+        "惠济区岗位信息表（XLSX）",
+        "https://www.huiji.gov.cn/attachment/%E9%99%84%E4%BB%B62%EF%BC%9A2026%E5%B9%B4%E9%83%91%E5%B7%9E%E5%B8%82%E4%BA%8B%E4%B8%9A%E5%8D%95%E4%BD%8D%E5%85%AC%E5%BC%80%E6%8B%9B%E8%81%98%EF%BC%88%E5%B8%82%E7%BA%A7%E8%81%94%E8%80%83%EF%BC%89%E6%83%A0%E6%B5%8E%E5%8C%BA%E5%B2%97%E4%BD%8D%E4%BF%A1%E6%81%AF%E8%A1%A8.xlsx?_X01qg3hO7PnadxVxpeL5kTzyjGvjT0GpmXMhyRaqD0SN6bFs7DcqPenWIgt7odwRH8il1X1iKOObyOYlVXhsUIe0DUXwFE="
+      ]
+    ],
+    "times": [
+      "原批次已于 2026 年 6 月 17 日 17:00 截止报名。9 月 17 日发布的是面试安排，没有开放新报名。"
+    ],
     "conditions": [],
-    "evidence": [],
-    "cycles": [],
+    "evidence": [
+      "核对惠济区原岗位表，取消的 20700103、20700105、20700106、20700111 分别为初中物理、化学、历史和化学岗。英才街小学语文岗 20700113 未列入本次取消范围。"
+    ],
+    "cycles": [
+      "2026 届"
+    ],
     "stages": [],
     "possible": false,
-    "partial": true
+    "partial": false
   }
 ]
